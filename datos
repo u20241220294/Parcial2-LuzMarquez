@@ -1,0 +1,241 @@
+CREATE DATABASE parqueadero;
+
+
+```bash
+psql -U postgres -d parqueadero -f sql/init.sql
+```
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/parqueadero
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+```
+
+```bash
+mvn spring-boot:run
+```
+
+
+| Usuario       | Contrasena  | Rol            |
+|---------------|-------------|----------------|
+| `admin`       | `admin123`  | ADMINISTRADOR  |
+| `acomodador1` | `acomo123`  | ACOMODADOR     |
+| `cliente1`    | `cliente123`| CLIENTE        |
+
+
+Disponible en: **http://localhost:8080/swagger-ui.html**
+
+
+
+| Metodo | Ruta               | Descripcion         |
+|--------|--------------------|---------------------|
+| POST   | `/api/auth/login`  | Iniciar sesion, obtener JWT |
+
+
+| Metodo | Ruta                          | Roles permitidos                    |
+|--------|-------------------------------|-------------------------------------|
+| GET    | `/api/entradas`               | ADMINISTRADOR, ACOMODADOR, CLIENTE  |
+| GET    | `/api/entradas/activas`       | ADMINISTRADOR, ACOMODADOR, CLIENTE  |
+| GET    | `/api/entradas/{id}`          | ADMINISTRADOR, ACOMODADOR, CLIENTE  |
+| POST   | `/api/entradas`               | ADMINISTRADOR                       |
+| PUT    | `/api/entradas/{id}`          | ADMINISTRADOR                       |
+| PUT    | `/api/entradas/{id}/ubicacion`| ADMINISTRADOR, ACOMODADOR           |
+| PUT    | `/api/entradas/{id}/salida`   | ADMINISTRADOR                       |
+| DELETE | `/api/entradas/{id}`          | ADMINISTRADOR                       |
+
+
+| Metodo | Ruta                    | Roles permitidos      |
+|--------|-------------------------|-----------------------|
+| GET    | `/api/tipos-vehiculo`   | Todos autenticados    |
+| POST   | `/api/tipos-vehiculo`   | ADMINISTRADOR         |
+| PUT    | `/api/tipos-vehiculo/{id}` | ADMINISTRADOR      |
+| DELETE | `/api/tipos-vehiculo/{id}` | ADMINISTRADOR      |
+
+
+  CREATE TABLE roles (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    rol_id BIGINT NOT NULL REFERENCES roles(id)
+);
+
+CREATE TABLE tipos_vehiculo (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    descripcion VARCHAR(150)
+);
+
+CREATE TABLE entradas (
+    id SERIAL PRIMARY KEY,
+    placa VARCHAR(6) NOT NULL,
+    hora_entrada TIME NOT NULL,
+    hora_salida TIME,
+    ubicacion VARCHAR(10) NOT NULL,
+    tipo_vehiculo_id BIGINT NOT NULL REFERENCES tipos_vehiculo(id)
+);
+
+INSERT INTO roles (nombre) VALUES
+    ('ADMINISTRADOR'),
+    ('ACOMODADOR'),
+    ('CLIENTE');
+
+INSERT INTO usuarios (username, password, nombre, rol_id) VALUES
+    ('admin',   'AdmiPrincipal123', 'Administrador Principal', 1),
+    ('acomodador1', 'Carlos321', 'Carlos Perez', 2),
+    ('cliente1', 'Anita567', 'Ana Garcia', 3);
+
+INSERT INTO tipos_vehiculo (nombre, descripcion) VALUES
+    ('Automóvil', 'Vehículo de uso particular de 4 ruedas'),
+    ('Motocicleta', 'Vehículo de dos ruedas'),
+    ('Camioneta', 'Vehículo tipo pickup o SUV'),
+    ('Bus', 'Vehículo de transporte público o privado'),
+    ('Bicicleta', 'Vehículo no motorizado de dos ruedas');
+
+INSERT INTO entradas (placa, hora_entrada, hora_salida, ubicacion, tipo_vehiculo_id) VALUES
+    ('ABC123', '08:00', '10:30', 'A-1', 1),
+    ('XYZ789', '09:15', NULL,    'B-3', 2),
+    ('DEF456', '10:00', '12:00', 'A-4', 1),
+    ('GHI321', '11:30', NULL,    'CS-2', 3);
+
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.4</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.parqueadero</groupId>
+    <artifactId>parking-app</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>parking-app</name>
+    <description>Sistema de Gestion de Parqueadero</description>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+      
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+    
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.11.5</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.3.0</version>
+        </dependency>
+
+     
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+ 
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+
+      spring.application.name=parking-app
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/parqueadero
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+spring.jpa.hibernate.ddl-auto=none
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+
+
+springdoc.api-docs.path=/api-docs
+springdoc.swagger-ui.path=/swagger-ui.html
+springdoc.swagger-ui.operationsSorter=method
+
